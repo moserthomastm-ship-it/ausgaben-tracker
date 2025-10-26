@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ausgaben-Tracker</title>
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#bb86fc">
+    <!-- Google API -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #bb86fc;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 5px;
+            font-size: 1rem;
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #bb86fc;
+        }
+        
+        button {
+            background-color: #bb86fc;
+            color: #121212;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #9b6ce0;
+        }
+        
+        .category-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .category-btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            border: 2px solid transparent;
+        }
+        
+        .category-btn.selected {
+            transform: scale(1.05);
+            box-shadow: 0 0 8px rgba(187, 134, 252, 0.5);
+            border-color: #bb86fc;
+        }
+        
+        #lebensmittel {
+            background-color: #2a4a2a;
+            color: #a5d6a7;
+        }
+        
+        #wochenende {
+            background-color: #4a2a4a;
+            color: #ce93d8;
+        }
+        
+        .expense-list {
+            margin-top: 20px;
+        }
+        
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #333;
+            align-items: center;
+        }
+        
+        .expense-category {
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+        }
+        
+        .summary {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .summary-item {
+            text-align: center;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .summary-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #bb86fc;
+        }
+        
+        .transfer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .transfer-item {
+            text-align: center;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .transfer-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #03dac6;
+        }
+        
+        .delete-btn {
+            background-color: #cf6679;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            font-style: italic;
+        }
+        
+        h2 {
+            color: #bb86fc;
+            margin-bottom: 15px;
+        }
+        
+        .week-info {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        /* Neue Styles für das Budget-Menü */
+        .budget-menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .budget-menu-content {
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+        }
+        
+        .budget-menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .budget-menu-title {
+            color: #bb86fc;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            color: #e0e0e0;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: auto;
+            padding: 0;
+        }
+        
+        .budget-input-group {
+            margin-bottom: 15px;
+        }
+        
+        .budget-input-group label {
+            color: #03dac6;
+        }
+        
+        .budget-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .budget-actions button {
+            flex: 1;
+        }
+        
+        /* Stil für das Zahnrad-Symbol */
+        .settings-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #03dac6;
+            color: #121212;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+        
+        .settings-btn:hover {
+            background-color: #00c4b4;
+            transform: scale(1.1);
+        }
+        
+        /* Dezenten Sync-Status */
+        .sync-status {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #03dac6;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+        
+        .error {
+            color: #cf6679;
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .category-buttons {
+                flex-direction: column;
+            }
+            
+            .summary, .transfer {
+                flex-direction: column;
+            }
+            
+            .summary-item, .transfer-item {
+                min-width: auto;
+            }
+            
+            .settings-btn {
+                bottom: 10px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="week-info" id="weekInfo"></div>
+        <div class="input-group">
+            <label for="amount">Betrag (€)</label>
+            <input type="number" id="amount" placeholder="0.00" step="0.01" min="0">
+        </div>
+        
+        <div class="input-group">
+            <label>Kategorie auswählen</label>
+            <div class="category-buttons">
+                <div class="category-btn" id="lebensmittel">Lebensmittel & Haushalt</div>
+                <div class="category-btn" id="wochenende">Wochenende & Spaß</div>
+            </div>
+        </div>
+        
+        <button id="addExpense">Ausgabe hinzufügen</button>
+        
+        <!-- Dezenten Sync-Status -->
+        <div class="sync-status" id="syncStatus"></div>
+    </div>
+    
+    <div class="container">
+        <h2>Deine Ausgaben</h2>
+        <div id="expenseList" class="expense-list">
+            <!-- Hier werden die Ausgaben angezeigt -->
+        </div>
+        
+        <div class="summary">
+            <div class="summary-item">
+                <div>Gesamt</div>
+                <div class="summary-value" id="totalAmount">0.00€</div>
+            </div>
+            <div class="summary-item">
+                <div>Lebensmittel & Haushalt</div>
+                <div class="summary-value" id="lebensmittelTotal">0.00€</div>
+            </div>
+            <div class="summary-item">
+                <div>Wochenende & Spaß</div>
+                <div class="summary-value" id="wochenendeTotal">0.00€</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <h2>Übertrag</h2>
+        <div class="transfer">
+            <div class="transfer-item">
+                <div>Gesamt</div>
+                <div class="transfer-value" id="transferTotal">650.00€</div>
+            </div>
+            <div class="transfer-item">
+                <div>Lebensmittel & Haushalt</div>
+                <div class="transfer-value" id="transferLebensmittel">200.00€</div>
+            </div>
+            <div class="transfer-item">
+                <div>Wochenende & Spaß</div>
+                <div class="transfer-value" id="transferWochenende">450.00€</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Zahnrad-Symbol für Einstellungen -->
+    <button class="settings-btn" id="settingsBtn">⚙️</button>
+
+    <!-- Budget-Einstellungsmenü -->
+    <div class="budget-menu" id="budgetMenu">
+        <div class="budget-menu-content">
+            <div class="budget-menu-header">
+                <div class="budget-menu-title">Budget-Einstellungen</div>
+                <button class="close-btn" id="closeBudgetMenu">&times;</button>
+            </div>
+            
+            <div class="budget-input-group">
+                <label for="budgetLebensmittel">Lebensmittel & Haushalt Budget (€)</label>
+                <input type="number" id="budgetLebensmittel" step="0.01" min="0">
+            </div>
+            
+            <div class="budget-input-group">
+                <label for="budgetWochenende">Wochenende & Spaß Budget (€)</label>
+                <input type="number" id="budgetWochenende" step="0.01" min="0">
+            </div>
+            
+            <div class="budget-actions">
+                <button id="saveBudget">Speichern</button>
+                <button id="resetBudget">Standardwerte</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Google Drive Konfiguration - HIER DEINE DATEN EINTRAGEN!
+        const GOOGLE_CLIENT_ID = '306048315479-7acojmttk2drdhf2542kpt4s90pi97nf.apps.googleusercontent.com';
+        const GOOGLE_API_KEY = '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';
+        const DRIVE_FILE_NAME = 'ausgaben_tracker_data.json';
+        
+        // Ausgaben-Array und ausgewählte Kategorie
+        let expenses = [];
+        let selectedCategory = null;
+        
+        // Initiale Budgetwerte
+        let initialBudgets = {
+            'lebensmittel': 200,
+            'wochenende': 450
+        };
+        
+        // Google Drive API
+        let gapiInited = false;
+        let gisInited = false;
+        let tokenClient;
+        let isAuthenticated = false;
+        
+        // DOM-Elemente
+        const amountInput = document.getElementById('amount');
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const addExpenseButton = document.getElementById('addExpense');
+        const expenseList = document.getElementById('expenseList');
+        const totalAmountElement = document.getElementById('totalAmount');
+        const lebensmittelTotalElement = document.getElementById('lebensmittelTotal');
+        const wochenendeTotalElement = document.getElementById('wochenendeTotal');
+        const transferTotalElement = document.getElementById('transferTotal');
+        const transferLebensmittelElement = document.getElementById('transferLebensmittel');
+        const transferWochenendeElement = document.getElementById('transferWochenende');
+        const weekInfoElement = document.getElementById('weekInfo');
+        const syncStatusElement = document.getElementById('syncStatus');
+        
+        // Budget-Menü Elemente
+        const settingsBtn = document.getElementById('settingsBtn');
+        const budgetMenu = document.getElementById('budgetMenu');
+        const closeBudgetMenu = document.getElementById('closeBudgetMenu');
+        const budgetLebensmittelInput = document.getElementById('budgetLebensmittel');
+        const budgetWochenendeInput = document.getElementById('budgetWochenende');
+        const saveBudgetBtn = document.getElementById('saveBudget');
+        const resetBudgetBtn = document.getElementById('resetBudget');
+        
+        // Google Drive Initialisierung
+        function gapiLoaded() {
+            gapi.load('client', initializeGapiClient);
+        }
+        
+        async function initializeGapiClient() {
+            try {
+                await gapi.client.init({
+                    apiKey: GOOGLE_API_KEY,
+                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+                });
+                gapiInited = true;
+                initializeDrive();
+            } catch (error) {
+                console.error('Google API Initialisierung fehlgeschlagen:', error);
+                syncStatusElement.textContent = 'Offline-Modus (keine Google Verbindung)';
+                syncStatusElement.className = 'sync-status error';
+            }
+        }
+        
+        function gisLoaded() {
+            try {
+                tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: GOOGLE_CLIENT_ID,
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    callback: '', // Wird später gesetzt
+                });
+                gisInited = true;
+                initializeDrive();
+            } catch (error) {
+                console.error('Google Identity Services Initialisierung fehlgeschlagen:', error);
+                syncStatusElement.textContent = 'Offline-Modus (keine Google Verbindung)';
+                syncStatusElement.className = 'sync-status error';
+            }
+        }
+        
+        function initializeDrive() {
+            if (gapiInited && gisInited) {
+                // Automatisch authentifizieren und Daten laden
+                autoAuthenticateAndLoad();
+            }
+        }
+        
+        // Automatische Authentifizierung und Daten laden
+        async function autoAuthenticateAndLoad() {
+            try {
+                syncStatusElement.textContent = 'Verbinde mit Google Drive...';
+                
+                tokenClient.callback = async (resp) => {
+                    if (resp.error !== undefined) {
+                        // Keine automatische Authentifizierung möglich
+                        syncStatusElement.textContent = 'Bereit für Online-Sync (Anmeldung bei Änderungen)';
+                        return;
+                    }
+                    
+                    isAuthenticated = true;
+                    syncStatusElement.textContent = 'Mit Google Drive verbunden ✓';
+                    
+                    // Daten automatisch von Drive laden
+                    await loadFromDrive();
+                    
+                    // Starte automatische Sync-Intervalle
+                    startAutoSync();
+                };
+                
+                // Versuche automatische Authentifizierung
+                if (gapi.client.getToken() === null) {
+                    // Kein Token vorhanden, warte auf erste Änderung
+                    syncStatusElement.textContent = 'Bereit für Online-Sync (Anmeldung bei Änderungen)';
+                } else {
+                    // Token vorhanden, versuche automatisch zu laden
+                    tokenClient.requestAccessToken({prompt: ''});
+                }
+            } catch (error) {
+                console.error('Automatische Authentifizierung fehlgeschlagen:', error);
+                syncStatusElement.textContent = 'Offline-Modus';
+                syncStatusElement.className = 'sync-status error';
+            }
+        }
+        
+        // Starte automatische Synchronisation
+        function startAutoSync() {
+            // Sync alle 5 Minuten
+            setInterval(async () => {
+                if (isAuthenticated) {
+                    await saveToDrive();
+                }
+            }, 5 * 60 * 1000);
+        }
+        
+        // Google Drive Funktionen
+        async function saveToDrive() {
+            if (!isAuthenticated) {
+                // Erste Authentifizierung anfordern
+                await authenticateFirstTime();
+                return;
+            }
+            
+            try {
+                const data = {
+                    expenses: expenses,
+                    budgets: initialBudgets,
+                    lastSync: new Date().toISOString(),
+                    version: '1.0'
+                };
+                
+                // Prüfe ob Datei bereits existiert
+                const existingFile = await findFile();
+                
+                if (existingFile) {
+                    // Update bestehende Datei
+                    await gapi.client.drive.files.update({
+                        fileId: existingFile.id,
+                        uploadType: 'media',
+                        media: {
+                            mimeType: 'application/json',
+                            body: JSON.stringify(data)
+                        }
+                    });
+                } else {
+                    // Erstelle neue Datei
+                    await gapi.client.drive.files.create({
+                        resource: {
+                            name: DRIVE_FILE_NAME,
+                            mimeType: 'application/json'
+                        },
+                        media: {
+                            mimeType: 'application/json',
+                            body: JSON.stringify(data)
+                        },
+                        fields: 'id'
+                    });
+                }
+                
+                syncStatusElement.textContent = `Automatisch gespeichert: ${new Date().toLocaleTimeString()}`;
+                localStorage.setItem('lastDriveSync', new Date().toISOString());
+                
+                // Nach 3 Sekunden wieder auf normalen Status zurück
+                setTimeout(() => {
+                    if (isAuthenticated) {
+                        syncStatusElement.textContent = 'Mit Google Drive verbunden ✓';
+                    }
+                }, 3000);
+                
+            } catch (err) {
+                console.error('Drive Save Error:', err);
+                syncStatusElement.textContent = 'Sync fehlgeschlagen - Offline gespeichert';
+                syncStatusElement.className = 'sync-status error';
+                
+                // Nach 5 Sekunden wieder auf normalen Status zurück
+                setTimeout(() => {
+                    if (isAuthenticated) {
+                        syncStatusElement.textContent = 'Mit Google Drive verbunden ✓';
+                        syncStatusElement.className = 'sync-status';
+                    }
+                }, 5000);
+            }
+        }
+        
+        async function loadFromDrive() {
+            if (!isAuthenticated) return;
+            
+            try {
+                const file = await findFile();
+                if (!file) {
+                    // Keine Datei gefunden, das ist okay beim ersten Start
+                    return;
+                }
+                
+                const response = await gapi.client.drive.files.get({
+                    fileId: file.id,
+                    alt: 'media'
+                });
+                
+                const data = response.result;
+                const localData = getLocalData();
+                
+                // Konfliktlösung: Verwende die neueren Daten
+                const driveTime = new Date(data.lastSync || 0);
+                const localTime = new Date(localData.lastSync || 0);
+                
+                if (driveTime > localTime) {
+                    // Drive-Daten sind neuer
+                    expenses = data.expenses || [];
+                    initialBudgets = data.budgets || initialBudgets;
+                    
+                    // UI aktualisieren
+                    updateExpenseList();
+                    updateSummary();
+                    updateTransfer();
+                    
+                    // Lokal speichern
+                    saveLocalData();
+                    
+                    syncStatusElement.textContent = `Daten von Drive geladen: ${new Date().toLocaleTimeString()}`;
+                    
+                    // Nach 3 Sekunden wieder auf normalen Status zurück
+                    setTimeout(() => {
+                        if (isAuthenticated) {
+                            syncStatusElement.textContent = 'Mit Google Drive verbunden ✓';
+                        }
+                    }, 3000);
+                }
+                
+                localStorage.setItem('lastDriveSync', new Date().toISOString());
+                
+            } catch (err) {
+                console.error('Drive Load Error:', err);
+                // Fehler beim Laden ist nicht kritisch, verwende lokale Daten
+            }
+        }
+        
+        async function authenticateFirstTime() {
+            return new Promise((resolve) => {
+                tokenClient.callback = async (resp) => {
+                    if (resp.error !== undefined) {
+                        syncStatusElement.textContent = 'Sync nicht verfügbar';
+                        syncStatusElement.className = 'sync-status error';
+                        resolve(false);
+                        return;
+                    }
+                    
+                    isAuthenticated = true;
+                    syncStatusElement.textContent = 'Mit Google Drive verbunden ✓';
+                    
+                    // Jetzt speichern
+                    await saveToDrive();
+                    startAutoSync();
+                    resolve(true);
+                };
+                
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            });
+        }
+        
+        async function findFile() {
+            try {
+                const response = await gapi.client.drive.files.list({
+                    q: `name='${DRIVE_FILE_NAME}' and trashed=false`,
+                    fields: 'files(id, name)',
+                    spaces: 'drive'
+                });
+                
+                return response.result.files[0] || null;
+            } catch (error) {
+                console.error('Fehler bei Dateisuche:', error);
+                return null;
+            }
+        }
+        
+        // Lokale Datenspeicherung
+        function getLocalData() {
+            return {
+                expenses: JSON.parse(localStorage.getItem('expenses') || '[]'),
+                budgets: JSON.parse(localStorage.getItem('budgets') || JSON.stringify(initialBudgets)),
+                lastSync: localStorage.getItem('lastLocalSync')
+            };
+        }
+        
+        function saveLocalData() {
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            localStorage.setItem('budgets', JSON.stringify(initialBudgets));
+            localStorage.setItem('lastLocalSync', new Date().toISOString());
+        }
+        
+        // Automatisch speichern bei Änderungen
+        function autoSave() {
+            saveLocalData();
+            
+            // Automatisch zu Drive syncen (mit kurzer Verzögerung)
+            if (isAuthenticated) {
+                clearTimeout(window.driveSaveTimeout);
+                window.driveSaveTimeout = setTimeout(saveToDrive, 2000);
+            }
+        }
+        
+        // Die restlichen Funktionen (getCurrentWeekRange, updateExpenseList, etc.) bleiben gleich
+        // ... [Hier kommen alle deine ursprünglichen Funktionen] ...
+        
+        // Beim Laden der Seite
+        window.addEventListener('load', function() {
+            // Google API laden
+            gapiLoaded();
+            gisLoaded();
+            
+            // Initialisiere mit lokalen Daten
+            const localData = getLocalData();
+            expenses = localData.expenses;
+            initialBudgets = localData.budgets;
+            
+            // UI aktualisieren
+            updateWeekInfo();
+            updateExpenseList();
+            updateSummary();
+            updateTransfer();
+            
+            // Event-Listener
+            settingsBtn.addEventListener('click', openBudgetMenu);
+            closeBudgetMenu.addEventListener('click', closeBudgetMenuHandler);
+            saveBudgetBtn.addEventListener('click', saveBudget);
+            resetBudgetBtn.addEventListener('click', resetBudget);
+            budgetMenu.addEventListener('click', function(e) {
+                if (e.target === budgetMenu) {
+                    closeBudgetMenuHandler();
+                }
+            });
+        });
+        
+        // Beim Schließen der Seite speichern
+        window.addEventListener('beforeunload', function() {
+            saveLocalData();
+            localStorage.setItem('currentWeekKey', getWeekKey());
+        });
+    </script>
+</body>
+</html>
